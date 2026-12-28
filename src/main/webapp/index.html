@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <title>Fitness Class Booking</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f6f7f9; }
+    .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    button { padding: 8px 14px; cursor: pointer; margin-right: 6px; }
+    pre { background: #111; color: #0f0; padding: 10px; border-radius: 6px; overflow: auto; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <h1>Available Fitness Classes</h1>
+  <button onclick="loadClasses()">Refresh List</button>
+  <div id="list" style="margin-top:16px;"></div>
+  <script>
+    const base = '/fitness-class-booking/api/bookings';
+    async function loadClasses() {
+      const res = await fetch(`${base}/classes`);
+      const data = await res.json();
+      const items = Array.isArray(data) ? data : (data.value || []);
+      document.getElementById('list').innerHTML = items.map(c => `
+        <div class="card">
+          <h3>${c.name} (#${c.id})</h3>
+          <p>Room: ${c.room} | Capacity: ${c.capacity} | Start: ${c.startTime}</p>
+          <p>Instructor: ${c.instructor?.fullName || '-'} (${c.instructor?.specialty || '-'})</p>
+          <button onclick="book(${c.id}, 3)">Book Member 3</button>
+          <button onclick="waitlist(${c.id}, 4)">Waitlist Member 4</button>
+          <button onclick="showBookings(${c.id})">Show Bookings</button>
+          <pre id="b-${c.id}"></pre>
+        </div>
+      `).join('');
+    }
+    async function book(classId, memberId) {
+      const r = await fetch(`${base}/class/${classId}/member/${memberId}`, { method: 'POST' });
+      alert(await r.text());
+    }
+    async function waitlist(classId, memberId) {
+      const r = await fetch(`${base}/class/${classId}/member/${memberId}/waitlist`, { method: 'POST' });
+      alert(await r.text());
+    }
+    async function showBookings(classId) {
+      const r = await fetch(`${base}/class/${classId}/bookings`);
+      const txt = JSON.stringify(await r.json(), null, 2);
+      document.getElementById(`b-${classId}`).textContent = txt;
+    }
+    loadClasses();
+  </script>
+</body>
+</html>
